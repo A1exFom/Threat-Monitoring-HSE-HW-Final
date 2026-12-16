@@ -6,6 +6,7 @@ from typing import Optional
 
 import requests
 
+from reporting import save_report
 from suricata import count_alerts
 
 ROOT = Path(__file__).resolve().parent
@@ -13,7 +14,7 @@ MIN_ALERTS = 2
 
 
 def read_key() -> str:
-    """Прочитать локальный ключ или вернуть пустую строку для работы без API."""
+    """Вернуть ключ или пустую строку для работы без API."""
     try:
         config = (ROOT / "config.json").read_text(encoding="utf-8-sig")
         key = json.loads(config)["virustotal_api_key"]
@@ -77,6 +78,7 @@ def main() -> None:
     results = analyze(counts, key)
     checked = sum(row["malicious"] is not None for row in results)
     print(f"Проверено через VirusTotal: {checked} из {len(results)} IP.")
+    save_report(results, ROOT / "output")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+{
+  "synthetic_log": true,
+  "virustotal_checked": 0,
+  "results": [
+    {
+      "ip": "1.1.1.1",
+      "alerts": 4,
+      "malicious": null,
+      "reasons": [
+        "повторные события Suricata (4)"
+      ]
+    },
+    {
+      "ip": "8.8.8.8",
+      "alerts": 2,
+      "malicious": null,
+      "reasons": [
+        "повторные события Suricata (2)"
+      ]
+    },
+    {
+      "ip": "9.9.9.9",
+      "alerts": 1,
+      "malicious": null,
+      "reasons": []
+    }
+  ]
+}
