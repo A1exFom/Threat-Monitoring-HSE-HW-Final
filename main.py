@@ -23,30 +23,42 @@ def read_key() -> str:
         return ""
 
 
-def check_ip(address: str, key: str) -> Optional[int]:
-    """Получить число отметок malicious или None при недоступности данных."""
-    try:
-        response = requests.get(
-            f"https://www.virustotal.com/api/v3/ip_addresses/{address}",
-            headers={"x-apikey": key},
-            timeout=10,
-            allow_redirects=False,
-        )
-        response.raise_for_status()
-        attributes = response.json()["data"]["attributes"]
-        return int(attributes["last_analysis_stats"]["malicious"])
-    except requests.HTTPError as error:
-        print(f"VirusTotal: HTTP {error.response.status_code} для {address}.")
-    except (requests.RequestException, ValueError, KeyError, TypeError):
-        print(f"Не удалось получить данные VirusTotal для {address}.")
+def request_stats(session: requests.Session, address: str) -> int:
+    """Запросить число отметок malicious для одного IP в VirusTotal."""
+    response = session.get(
+        f"https://www.virustotal.com/api/v3/ip_addresses/{address}",
+        timeout=10,
+        allow_redirects=False,
+    )
+    response.raise_for_status()
+    attributes = response.json()["data"]["attributes"]
+    return int(attributes["last_analysis_stats"]["malicious"])
+
+
+def check_ip(session: requests.Session, address: str) -> Optional[int]:
+    """Повторить запрос при сетевом сбое и вернуть None при неудаче."""
+    for attempt in range(2):
+        try:
+            return request_stats(session, address)
+        except (requests.ConnectionError, requests.Timeout) as error:
+            print(f"VirusTotal: {type(error).__name__} для {address}.")
+            if attempt == 0:
+                print("Повтор запроса.")
+        except requests.HTTPError as error:
+            status = error.response.status_code
+            print(f"VirusTotal: HTTP {status} для {address}.")
+            break
+        except (requests.RequestException, ValueError, KeyError, TypeError):
+            print(f"Не удалось получить данные VirusTotal для {address}.")
+            break
     return None
 
 
-def analyze(counts, key: str) -> list:
+def analyze(counts, session: Optional[requests.Session]) -> list:
     """Сопоставить источники по IP и вывести причины каждого предупреждения."""
     results = []
     for address, count in counts.items():
-        malicious = check_ip(address, key) if key else None
+        malicious = check_ip(session, address) if session else None
         reasons = []
         if count >= MIN_ALERTS:
             reasons.append(f"повторные события Suricata ({count})")
@@ -75,7 +87,9 @@ def main() -> None:
         print("Не удалось прочитать data/eve.json.")
         return
 
-    results = analyze(counts, key)
+    with requests.Session() as session:
+        session.headers["x-apikey"] = key
+        results = analyze(counts, session if key else None)
     checked = sum(row["malicious"] is not None for row in results)
     print(f"Проверено через VirusTotal: {checked} из {len(results)} IP.")
     save_report(results, ROOT / "output")
