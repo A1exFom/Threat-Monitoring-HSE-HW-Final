@@ -1,9 +1,48 @@
 {
-  "synthetic_log": true,
-  "virustotal_checked": 3,
+  "synthetic_log": false,
+  "incoming_alerts": 2561,
+  "unique_ips": 17,
+  "virustotal_checked": 10,
   "results": [
     {
-      "ip": "1.1.1.1",
+      "ip": "146.52.78.242",
+      "in_top_10": true,
+      "alerts": 2230,
+      "malicious": 0,
+      "reasons": [
+        "повторные события Suricata (2230)"
+      ]
+    },
+    {
+      "ip": "60.250.33.201",
+      "in_top_10": true,
+      "alerts": 160,
+      "malicious": 0,
+      "reasons": [
+        "повторные события Suricata (160)"
+      ]
+    },
+    {
+      "ip": "66.135.38.206",
+      "in_top_10": true,
+      "alerts": 134,
+      "malicious": 0,
+      "reasons": [
+        "повторные события Suricata (134)"
+      ]
+    },
+    {
+      "ip": "108.160.165.8",
+      "in_top_10": true,
+      "alerts": 7,
+      "malicious": 0,
+      "reasons": [
+        "повторные события Suricata (7)"
+      ]
+    },
+    {
+      "ip": "91.217.90.49",
+      "in_top_10": true,
       "alerts": 4,
       "malicious": 0,
       "reasons": [
@@ -11,7 +50,35 @@
       ]
     },
     {
-      "ip": "8.8.8.8",
+      "ip": "108.160.166.10",
+      "in_top_10": true,
+      "alerts": 4,
+      "malicious": 0,
+      "reasons": [
+        "повторные события Suricata (4)"
+      ]
+    },
+    {
+      "ip": "108.160.166.138",
+      "in_top_10": true,
+      "alerts": 4,
+      "malicious": 0,
+      "reasons": [
+        "повторные события Suricata (4)"
+      ]
+    },
+    {
+      "ip": "108.160.165.138",
+      "in_top_10": true,
+      "alerts": 4,
+      "malicious": 0,
+      "reasons": [
+        "повторные события Suricata (4)"
+      ]
+    },
+    {
+      "ip": "108.160.165.84",
+      "in_top_10": true,
       "alerts": 2,
       "malicious": 0,
       "reasons": [
@@ -19,9 +86,68 @@
       ]
     },
     {
-      "ip": "9.9.9.9",
+      "ip": "108.160.165.9",
+      "in_top_10": true,
+      "alerts": 2,
+      "malicious": 1,
+      "reasons": [
+        "повторные события Suricata (2)",
+        "отметки malicious в VirusTotal (1)"
+      ]
+    },
+    {
+      "ip": "50.250.249.53",
+      "in_top_10": false,
+      "alerts": 2,
+      "malicious": null,
+      "reasons": [
+        "повторные события Suricata (2)"
+      ]
+    },
+    {
+      "ip": "217.172.189.244",
+      "in_top_10": false,
+      "alerts": 2,
+      "malicious": null,
+      "reasons": [
+        "повторные события Suricata (2)"
+      ]
+    },
+    {
+      "ip": "108.160.162.115",
+      "in_top_10": false,
+      "alerts": 2,
+      "malicious": null,
+      "reasons": [
+        "повторные события Suricata (2)"
+      ]
+    },
+    {
+      "ip": "61.240.144.64",
+      "in_top_10": false,
       "alerts": 1,
-      "malicious": 0,
+      "malicious": null,
+      "reasons": []
+    },
+    {
+      "ip": "85.195.90.199",
+      "in_top_10": false,
+      "alerts": 1,
+      "malicious": null,
+      "reasons": []
+    },
+    {
+      "ip": "108.160.166.137",
+      "in_top_10": false,
+      "alerts": 1,
+      "malicious": null,
+      "reasons": []
+    },
+    {
+      "ip": "108.160.165.212",
+      "in_top_10": false,
+      "alerts": 1,
+      "malicious": null,
       "reasons": []
     }
   ]

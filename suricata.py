@@ -26,4 +26,5 @@ def count_alerts(path: Path) -> pd.Series:
                     and destination.is_private):
                 addresses.append(str(source))
 
-    return pd.Series(addresses, dtype="string").value_counts()
+    counts = pd.Series(addresses, dtype="string").value_counts(sort=False)
+    return counts.sort_values(ascending=False, kind="stable")

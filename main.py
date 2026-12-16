@@ -1,6 +1,8 @@
 """Сопоставление предупреждений Suricata с репутацией IP в VirusTotal."""
 
 import json
+import time
+from collections import deque
 from pathlib import Path
 from typing import Optional
 
@@ -11,6 +13,27 @@ from suricata import count_alerts
 
 ROOT = Path(__file__).resolve().parent
 MIN_ALERTS = 2
+TOP_LIMIT = 10
+
+
+class VirusTotalSession(requests.Session):
+    """Сессия с лимитом в четыре запроса за скользящую минуту."""
+
+    def __init__(self):
+        """Создать очередь времён последних запросов."""
+        super().__init__()
+        self.sent = deque(maxlen=4)
+
+    def get(self, url, **kwargs):
+        """Соблюдать лимит API, включая повторные попытки."""
+        if len(self.sent) == self.sent.maxlen:
+            delay = 61 - (time.monotonic() - self.sent[0])
+            if delay >= 1:
+                print(f"Пауза перед запросом: {delay:.0f} с.", flush=True)
+            if delay > 0:
+                time.sleep(delay)
+        self.sent.append(time.monotonic())
+        return super().get(url, **kwargs)
 
 
 def read_key() -> str:
@@ -37,12 +60,12 @@ def request_stats(session: requests.Session, address: str) -> int:
 
 def check_ip(session: requests.Session, address: str) -> Optional[int]:
     """Повторить запрос при сетевом сбое и вернуть None при неудаче."""
-    for attempt in range(2):
+    for attempt in range(4):
         try:
             return request_stats(session, address)
         except (requests.ConnectionError, requests.Timeout) as error:
             print(f"VirusTotal: {type(error).__name__} для {address}.")
-            if attempt == 0:
+            if attempt < 3:
                 print("Повтор запроса.")
         except requests.HTTPError as error:
             status = error.response.status_code
@@ -57,8 +80,12 @@ def check_ip(session: requests.Session, address: str) -> Optional[int]:
 def analyze(counts, session: Optional[requests.Session]) -> list:
     """Сопоставить источники по IP и вывести причины каждого предупреждения."""
     results = []
-    for address, count in counts.items():
-        malicious = check_ip(session, address) if session else None
+    for rank, (address, count) in enumerate(counts.items(), start=1):
+        selected = rank <= TOP_LIMIT
+        malicious = None
+        if session and selected:
+            print(f"VirusTotal: {rank}. {address}", flush=True)
+            malicious = check_ip(session, address)
         reasons = []
         if count >= MIN_ALERTS:
             reasons.append(f"повторные события Suricata ({count})")
@@ -69,6 +96,7 @@ def analyze(counts, session: Optional[requests.Session]) -> list:
 
         results.append({
             "ip": address,
+            "in_top_10": selected,
             "alerts": int(count),
             "malicious": malicious,
             "reasons": reasons,
@@ -87,11 +115,12 @@ def main() -> None:
         print("Не удалось прочитать data/eve.json.")
         return
 
-    with requests.Session() as session:
+    with VirusTotalSession() as session:
         session.headers["x-apikey"] = key
         results = analyze(counts, session if key else None)
     checked = sum(row["malicious"] is not None for row in results)
-    print(f"Проверено через VirusTotal: {checked} из {len(results)} IP.")
+    total = min(TOP_LIMIT, len(results))
+    print(f"Проверено через VirusTotal: {checked} из {total} IP.")
     save_report(results, ROOT / "output")
 
 
