@@ -22,7 +22,8 @@ def save_report(results: list, directory: Path, fmt: str = "json") -> None:
     if fmt == "csv":
         path = directory / "report.csv"
         with path.open("w", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(results[0]))
+            fields = list(results[0]) if results else ["ip", "alerts"]
+            writer = csv.DictWriter(stream, fieldnames=fields)
             writer.writeheader()
             for row in results:
                 writer.writerow(dict(row, reasons=" | ".join(row["reasons"])))

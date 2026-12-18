@@ -21,7 +21,11 @@ def read_key() -> str:
     except (OSError, UnicodeError):
         logging.warning("Не удалось прочитать .env")
         return ""
-    return (key or "").strip()
+    key = (key or "").strip()
+    if not key.isascii() or not key.isprintable():
+        logging.warning("Некорректные символы в ключе VirusTotal.")
+        return ""
+    return key
 
 
 def validate(settings: dict) -> None:
@@ -33,7 +37,8 @@ def validate(settings: dict) -> None:
     for name in ("top_limit", "min_alerts", "request_timeout",
                  "requests_per_minute", "max_retries"):
         value = settings[name]
-        if type(value) is not int or value < int(name != "max_retries"):
+        minimum = 0 if name == "max_retries" else 1
+        if type(value) is not int or value < minimum:
             raise ValueError(name)
     if settings["requests_per_minute"] > 4:
         raise ValueError("requests_per_minute")

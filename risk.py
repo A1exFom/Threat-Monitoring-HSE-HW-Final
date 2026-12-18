@@ -1,5 +1,6 @@
 """Учебная шкала риска для внешних адресов из журнала Suricata."""
 
+import logging
 from typing import Iterable, Optional
 
 ACTIONS = {
@@ -59,8 +60,15 @@ def assess_risk(count: int, categories: Iterable[str],
 def respond(address: str, risk: dict) -> None:
     """Показать реакцию в консоли без изменения сетевых настроек."""
     level = risk["risk_level"]
-    if level == "Низкий":
-        return
+    severity = {
+        "Низкий": logging.DEBUG,
+        "Средний": logging.WARNING,
+        "Высокий": logging.ERROR,
+        "Критический": logging.CRITICAL,
+    }
     note = ", предварительно" if risk["preliminary"] else ""
-    print(f"[{level.upper()}] {address} — {risk['risk_score']}/100{note}")
-    print(f"  {risk['category']} · {risk['action']}")
+    logging.log(
+        severity[level], "[%s] %s — %s/100%s · %s · %s",
+        level.upper(), address, risk["risk_score"], note,
+        risk["category"], risk["action"],
+    )

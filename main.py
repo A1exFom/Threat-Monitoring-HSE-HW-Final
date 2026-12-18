@@ -1,6 +1,7 @@
 """Сопоставление предупреждений Suricata с репутацией IP в VirusTotal."""
 
 import argparse
+import logging
 import time
 from collections import deque
 from pathlib import Path
@@ -21,6 +22,7 @@ class VirusTotalSession(requests.Session):
         """Создать очередь времен последних запросов."""
         super().__init__()
         self.sent = deque(maxlen=settings["requests_per_minute"])
+        self.disabled = False
         self.timeout = settings["request_timeout"]
         self.retries = settings["max_retries"]
 
@@ -29,7 +31,7 @@ class VirusTotalSession(requests.Session):
         if len(self.sent) == self.sent.maxlen:
             delay = 61 - (time.monotonic() - self.sent[0])
             if delay >= 1:
-                print(f"Пауза перед запросом: {delay:.0f} с.", flush=True)
+                logging.info("Пауза перед запросом: %.0f с.", delay)
             if delay > 0:
                 time.sleep(delay)
         self.sent.append(time.monotonic())
@@ -45,7 +47,10 @@ def request_stats(session: VirusTotalSession, address: str) -> int:
     )
     response.raise_for_status()
     attributes = response.json()["data"]["attributes"]
-    return int(attributes["last_analysis_stats"]["malicious"])
+    value = attributes["last_analysis_stats"]["malicious"]
+    if type(value) is not int or value < 0:
+        raise ValueError("Некорректное число отметок")
+    return value
 
 
 def check_ip(session: VirusTotalSession, address: str) -> Optional[int]:
@@ -54,15 +59,20 @@ def check_ip(session: VirusTotalSession, address: str) -> Optional[int]:
         try:
             return request_stats(session, address)
         except (requests.ConnectionError, requests.Timeout) as error:
-            print(f"VirusTotal: {type(error).__name__} для {address}.")
+            logging.warning("Сбой %s для %s", type(error).__name__,
+                            address)
             if attempt < session.retries:
-                print("Повтор запроса.")
+                logging.info("Повтор запроса.")
         except requests.HTTPError as error:
             status = error.response.status_code
-            print(f"VirusTotal: HTTP {status} для {address}.")
+            logging.error("VirusTotal: HTTP %s для %s", status, address)
+            if status in (401, 403, 429):
+                session.disabled = True
+                reason = "Лимит запросов" if status == 429 else "Нет доступа"
+                logging.warning("%s. Далее анализ только по логам.", reason)
             break
         except (requests.RequestException, ValueError, KeyError, TypeError):
-            print(f"Не удалось получить данные VirusTotal для {address}.")
+            logging.error("Нет данных VirusTotal для %s", address)
             break
     return None
 
@@ -73,8 +83,8 @@ def analyze(counts, categories, session, settings: dict) -> list:
     for rank, (address, count) in enumerate(counts.items(), start=1):
         selected = rank <= settings["top_limit"]
         malicious = None
-        if session and selected:
-            print(f"VirusTotal: {rank}. {address}", flush=True)
+        if session and selected and not session.disabled:
+            logging.info("VirusTotal: %s. %s", rank, address)
             malicious = check_ip(session, address)
         reasons = []
         if count >= settings["min_alerts"]:
@@ -119,23 +129,57 @@ def parse_args(argv=None) -> argparse.Namespace:
     return args
 
 
-def main() -> None:
+def configure_logging(path: Path) -> None:
+    """Выводить события в консоль и подробности в файл."""
+    console = logging.StreamHandler()
+    console.setLevel(logging.INFO)
+    handlers = [console]
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handlers.append(logging.FileHandler(path, encoding="utf-8"))
+    except OSError:
+        logging.warning("Файл журнала недоступен. Используется консоль.")
+    logging.basicConfig(
+        level=logging.DEBUG, handlers=handlers, force=True,
+        format="%(asctime)s | %(levelname)s | %(message)s",
+    )
+    for name in ("matplotlib", "urllib3"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
+def main() -> int:
     """Запустить анализ учебного журнала и показать полноту проверки."""
     args = parse_args()
-    settings = load_config(args.config)
+    try:
+        settings = load_config(args.config)
+    except (OSError, ValueError, TypeError, KeyError):
+        logging.error("Проверьте config.example.json.")
+        return 1
+    configure_logging(ROOT / settings["log_file"])
+    logging.info("Запуск анализа Suricata")
     for name in ("log_path", "output_dir", "top_limit", "min_alerts"):
         value = getattr(args, name)
         if value is not None:
             settings[name] = value
-    validate(settings)
+    try:
+        validate(settings)
+    except ValueError:
+        logging.error("Проверьте параметры запуска.")
+        return 1
     key = "" if args.no_api else read_key()
-    if not key and not args.no_api:
-        print("Нет ключа VirusTotal в .env. Анализ только по логам.")
+    if args.no_api:
+        logging.info("Режим без запросов к API")
+    elif not key:
+        logging.warning("Нет ключа. Анализ только по логам.")
     try:
         counts, categories = summarize_alerts(ROOT / settings["log_path"])
     except OSError:
-        print("Не удалось прочитать журнал.")
-        return
+        logging.error("Не удалось прочитать %s", settings["log_path"])
+        return 1
+    if counts.empty:
+        logging.warning("Нет входящих предупреждений. Отчет не изменен.")
+        return 1
+    logging.info("Входящих событий: %s, IP: %s", counts.sum(), len(counts))
 
     with VirusTotalSession(settings) as session:
         session.headers["x-apikey"] = key
@@ -143,9 +187,16 @@ def main() -> None:
         results = analyze(counts, categories, api, settings)
     checked = sum(row["malicious"] is not None for row in results)
     total = min(settings["top_limit"], len(results))
-    print(f"Проверено через VirusTotal: {checked} из {total} IP.")
-    save_report(results, ROOT / settings["output_dir"], args.format)
+    logging.info("Проверено через VirusTotal: %s из %s IP.", checked, total)
+    try:
+        save_report(results, ROOT / settings["output_dir"], args.format)
+    except OSError:
+        logging.error("Невозможно записать результаты в %s",
+                      settings["output_dir"])
+        return 1
+    logging.info("Отчет и графики сохранены в %s", settings["output_dir"])
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
