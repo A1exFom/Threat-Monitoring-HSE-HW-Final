@@ -1,5 +1,6 @@
 """Сохранение результатов анализа учебного журнала."""
 
+import csv
 import json
 from pathlib import Path
 
@@ -8,9 +9,9 @@ from matplotlib.figure import Figure
 from risk import ACTIONS
 
 
-def save_report(results: list, directory: Path) -> None:
+def save_report(results: list, directory: Path, fmt: str = "json") -> None:
     """Сохранить отчет и два графика по результатам анализа."""
-    directory.mkdir(exist_ok=True)
+    directory.mkdir(parents=True, exist_ok=True)
     report = {
         "synthetic_log": False,
         "incoming_alerts": sum(r["alerts"] for r in results),
@@ -18,21 +19,29 @@ def save_report(results: list, directory: Path) -> None:
         "virustotal_checked": sum(r["malicious"] is not None for r in results),
         "results": results,
     }
-    (directory / "report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    if fmt == "csv":
+        path = directory / "report.csv"
+        with path.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(results[0]))
+            writer.writeheader()
+            for row in results:
+                writer.writerow(dict(row, reasons=" | ".join(row["reasons"])))
+    else:
+        (directory / "report.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     save_risk_chart(results, directory)
     save_top_chart(results, directory)
 
 
 def save_top_chart(results: list, directory: Path) -> None:
-    """Показать частоту предупреждений для первой десятки адресов."""
-    top = [row for row in results if row["in_top_10"]]
+    """Показать частоту предупреждений для выбранных адресов."""
+    top = [row for row in results if row["selected_for_api"]]
     figure = Figure(figsize=(9, 5), tight_layout=True)
     axes = figure.subplots()
-    axes.set_title("Suricata · Топ-10 внешних IP за 24 часа", pad=15)
+    axes.set_title(f"Suricata · Топ-{len(top)} внешних IP", pad=15)
     if top:
         bars = axes.barh(
             [row["ip"] for row in top],

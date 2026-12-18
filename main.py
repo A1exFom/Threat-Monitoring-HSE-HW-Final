@@ -1,12 +1,14 @@
 """Сопоставление предупреждений Suricata с репутацией IP в VirusTotal."""
 
+import argparse
 import time
 from collections import deque
+from pathlib import Path
 from typing import Optional
 
 import requests
 
-from config import ROOT, load_config, read_key
+from config import ROOT, load_config, read_key, validate
 from reporting import save_report
 from risk import assess_risk, respond
 from suricata import summarize_alerts
@@ -86,7 +88,7 @@ def analyze(counts, categories, session, settings: dict) -> list:
 
         results.append({
             "ip": address,
-            "in_top_10": selected,
+            "selected_for_api": selected,
             "alerts": int(count),
             "malicious": malicious,
             "reasons": reasons,
@@ -95,11 +97,39 @@ def analyze(counts, categories, session, settings: dict) -> list:
     return results
 
 
+def parse_args(argv=None) -> argparse.Namespace:
+    """Разобрать параметры запуска и проверить числовые ограничения."""
+    parser = argparse.ArgumentParser(description="Анализ событий Suricata")
+    parser.add_argument("--config", type=Path, default=ROOT / "config.json",
+                        help="Файл настроек JSON")
+    parser.add_argument("--log", dest="log_path", help="Журнал Suricata")
+    parser.add_argument("--output", dest="output_dir", help="Папка отчета")
+    parser.add_argument("--top", dest="top_limit", type=int,
+                        help="Число адресов для проверки")
+    parser.add_argument("--min-alerts", type=int, help="Порог повторов")
+    parser.add_argument("--format", choices=("json", "csv"), default="json",
+                        help="Формат отчета")
+    parser.add_argument("--no-api", action="store_true",
+                        help="Пропустить запросы к VirusTotal")
+    args = parser.parse_args(argv)
+    for name in ("top_limit", "min_alerts"):
+        value = getattr(args, name)
+        if value is not None and value < 1:
+            parser.error("Число адресов и порог должны быть положительными")
+    return args
+
+
 def main() -> None:
     """Запустить анализ учебного журнала и показать полноту проверки."""
-    settings = load_config(ROOT / "config.json")
-    key = read_key()
-    if not key:
+    args = parse_args()
+    settings = load_config(args.config)
+    for name in ("log_path", "output_dir", "top_limit", "min_alerts"):
+        value = getattr(args, name)
+        if value is not None:
+            settings[name] = value
+    validate(settings)
+    key = "" if args.no_api else read_key()
+    if not key and not args.no_api:
         print("Нет ключа VirusTotal в .env. Анализ только по логам.")
     try:
         counts, categories = summarize_alerts(ROOT / settings["log_path"])
@@ -114,7 +144,7 @@ def main() -> None:
     checked = sum(row["malicious"] is not None for row in results)
     total = min(settings["top_limit"], len(results))
     print(f"Проверено через VirusTotal: {checked} из {total} IP.")
-    save_report(results, ROOT / settings["output_dir"])
+    save_report(results, ROOT / settings["output_dir"], args.format)
 
 
 if __name__ == "__main__":
