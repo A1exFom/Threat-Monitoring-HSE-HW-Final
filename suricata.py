@@ -1,15 +1,17 @@
 """Чтение входящих предупреждений из учебного журнала Suricata."""
 
 import json
+from collections import defaultdict
 from ipaddress import ip_address
 from pathlib import Path
 
 import pandas as pd
 
 
-def count_alerts(path: Path) -> pd.Series:
-    """Вернуть число предупреждений для каждого внешнего адреса за весь лог."""
+def summarize_alerts(path: Path) -> tuple:
+    """Вернуть частоты и наборы категорий по внешним адресам."""
     addresses = []
+    categories = defaultdict(set)
     with path.open(encoding="utf-8-sig") as log:
         for number, line in enumerate(log, start=1):
             try:
@@ -24,7 +26,13 @@ def count_alerts(path: Path) -> pd.Series:
 
             if (source.is_global and not source.is_multicast
                     and destination.is_private):
-                addresses.append(str(source))
+                address = str(source)
+                addresses.append(address)
+                alert = event.get("alert")
+                if isinstance(alert, dict):
+                    category = alert.get("category")
+                    if isinstance(category, str) and category.strip():
+                        categories[address].add(category.strip())
 
     counts = pd.Series(addresses, dtype="string").value_counts(sort=False)
-    return counts.sort_values(ascending=False, kind="stable")
+    return counts.sort_values(ascending=False, kind="stable"), categories

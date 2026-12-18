@@ -9,7 +9,8 @@ from typing import Optional
 import requests
 
 from reporting import save_report
-from suricata import count_alerts
+from risk import assess_risk, respond
+from suricata import summarize_alerts
 
 ROOT = Path(__file__).resolve().parent
 MIN_ALERTS = 2
@@ -77,7 +78,7 @@ def check_ip(session: requests.Session, address: str) -> Optional[int]:
     return None
 
 
-def analyze(counts, session: Optional[requests.Session]) -> list:
+def analyze(counts, categories, session: Optional[requests.Session]) -> list:
     """Сопоставить источники по IP и вывести причины каждого предупреждения."""
     results = []
     for rank, (address, count) in enumerate(counts.items(), start=1):
@@ -91,8 +92,8 @@ def analyze(counts, session: Optional[requests.Session]) -> list:
             reasons.append(f"повторные события Suricata ({count})")
         if malicious is not None and malicious > 0:
             reasons.append(f"отметки malicious в VirusTotal ({malicious})")
-        if reasons:
-            print(f"[ВНИМАНИЕ] {address} — " + ", ".join(reasons))
+        risk = assess_risk(count, categories[address], malicious)
+        respond(address, risk)
 
         results.append({
             "ip": address,
@@ -100,6 +101,7 @@ def analyze(counts, session: Optional[requests.Session]) -> list:
             "alerts": int(count),
             "malicious": malicious,
             "reasons": reasons,
+            **risk,
         })
     return results
 
@@ -110,14 +112,14 @@ def main() -> None:
     if not key:
         print("Нет ключа VirusTotal в config.json. Анализ только по логам.")
     try:
-        counts = count_alerts(ROOT / "data" / "eve.json")
+        counts, categories = summarize_alerts(ROOT / "data" / "eve.json")
     except OSError:
         print("Не удалось прочитать data/eve.json.")
         return
 
     with VirusTotalSession() as session:
         session.headers["x-apikey"] = key
-        results = analyze(counts, session if key else None)
+        results = analyze(counts, categories, session if key else None)
     checked = sum(row["malicious"] is not None for row in results)
     total = min(TOP_LIMIT, len(results))
     print(f"Проверено через VirusTotal: {checked} из {total} IP.")

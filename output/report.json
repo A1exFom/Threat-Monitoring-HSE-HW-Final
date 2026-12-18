@@ -11,7 +11,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (2230)"
-      ]
+      ],
+      "frequency_score": 40,
+      "category": "Attempted Administrator Privilege Gain",
+      "category_score": 35,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 75,
+      "risk_level": "Критический",
+      "action": "Имитация блокировки IP и уведомления администратора"
     },
     {
       "ip": "60.250.33.201",
@@ -20,7 +28,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (160)"
-      ]
+      ],
+      "frequency_score": 30,
+      "category": "Attempted Administrator Privilege Gain",
+      "category_score": 35,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 65,
+      "risk_level": "Высокий",
+      "action": "Срочное предупреждение и имитация уведомления администратора"
     },
     {
       "ip": "66.135.38.206",
@@ -29,7 +45,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (134)"
-      ]
+      ],
+      "frequency_score": 30,
+      "category": "Attempted Administrator Privilege Gain",
+      "category_score": 35,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 65,
+      "risk_level": "Высокий",
+      "action": "Срочное предупреждение и имитация уведомления администратора"
     },
     {
       "ip": "108.160.165.8",
@@ -38,7 +62,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (7)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 15,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "91.217.90.49",
@@ -47,7 +79,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (4)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Attempted Administrator Privilege Gain",
+      "category_score": 35,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 45,
+      "risk_level": "Средний",
+      "action": "Предупреждение в консоли"
     },
     {
       "ip": "108.160.166.10",
@@ -56,7 +96,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (4)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 15,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "108.160.166.138",
@@ -65,7 +113,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (4)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 15,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "108.160.165.138",
@@ -74,7 +130,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (4)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 15,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "108.160.165.84",
@@ -83,7 +147,15 @@
       "malicious": 0,
       "reasons": [
         "повторные события Suricata (2)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": 0,
+      "preliminary": false,
+      "risk_score": 15,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "108.160.165.9",
@@ -93,7 +165,15 @@
       "reasons": [
         "повторные события Suricata (2)",
         "отметки malicious в VirusTotal (1)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": 15,
+      "preliminary": false,
+      "risk_score": 30,
+      "risk_level": "Средний",
+      "action": "Предупреждение в консоли"
     },
     {
       "ip": "50.250.249.53",
@@ -102,7 +182,15 @@
       "malicious": null,
       "reasons": [
         "повторные события Suricata (2)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Generic Protocol Command Decode",
+      "category_score": 5,
+      "reputation_score": null,
+      "preliminary": true,
+      "risk_score": 15,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "217.172.189.244",
@@ -111,7 +199,15 @@
       "malicious": null,
       "reasons": [
         "повторные события Suricata (2)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "A Network Trojan was detected",
+      "category_score": 35,
+      "reputation_score": null,
+      "preliminary": true,
+      "risk_score": 45,
+      "risk_level": "Средний",
+      "action": "Предупреждение в консоли"
     },
     {
       "ip": "108.160.162.115",
@@ -120,35 +216,75 @@
       "malicious": null,
       "reasons": [
         "повторные события Suricata (2)"
-      ]
+      ],
+      "frequency_score": 10,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": null,
+      "preliminary": true,
+      "risk_score": 15,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "61.240.144.64",
       "in_top_10": false,
       "alerts": 1,
       "malicious": null,
-      "reasons": []
+      "reasons": [],
+      "frequency_score": 5,
+      "category": "Detection of a Network Scan",
+      "category_score": 20,
+      "reputation_score": null,
+      "preliminary": true,
+      "risk_score": 25,
+      "risk_level": "Средний",
+      "action": "Предупреждение в консоли"
     },
     {
       "ip": "85.195.90.199",
       "in_top_10": false,
       "alerts": 1,
       "malicious": null,
-      "reasons": []
+      "reasons": [],
+      "frequency_score": 5,
+      "category": "Generic Protocol Command Decode",
+      "category_score": 5,
+      "reputation_score": null,
+      "preliminary": true,
+      "risk_score": 10,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "108.160.166.137",
       "in_top_10": false,
       "alerts": 1,
       "malicious": null,
-      "reasons": []
+      "reasons": [],
+      "frequency_score": 5,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": null,
+      "preliminary": true,
+      "risk_score": 10,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     },
     {
       "ip": "108.160.165.212",
       "in_top_10": false,
       "alerts": 1,
       "malicious": null,
-      "reasons": []
+      "reasons": [],
+      "frequency_score": 5,
+      "category": "Potential Corporate Privacy Violation",
+      "category_score": 5,
+      "reputation_score": null,
+      "preliminary": true,
+      "risk_score": 10,
+      "risk_level": "Низкий",
+      "action": "Запись в отчёт"
     }
   ]
 }
