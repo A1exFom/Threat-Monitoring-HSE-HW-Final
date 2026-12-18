@@ -10,6 +10,7 @@ from typing import Optional
 import requests
 
 from config import ROOT, load_config, read_key, validate
+from notifications import create_bot, send_notifications
 from reporting import save_report
 from risk import assess_risk, respond
 from suricata import summarize_alerts
@@ -120,7 +121,14 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--format", choices=("json", "csv"), default="json",
                         help="Формат отчета")
     parser.add_argument("--no-api", action="store_true",
-                        help="Пропустить запросы к VirusTotal")
+                        help="Пропустить VirusTotal и автоматическую отправку")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--telegram", action="store_true",
+                       help="Отправить уведомления")
+    group.add_argument("--no-telegram", action="store_true",
+                       help="Отключить Telegram")
+    group.add_argument("--test-telegram", action="store_true",
+                       help="Отправить тест без анализа")
     args = parser.parse_args(argv)
     for name in ("top_limit", "min_alerts"):
         value = getattr(args, name)
@@ -156,6 +164,11 @@ def main() -> int:
         logging.error("Проверьте config.example.json.")
         return 1
     configure_logging(ROOT / settings["log_file"])
+    if args.test_telegram:
+        bot = create_bot(settings["request_timeout"])
+        text = "✅ Threat Monitoring · Проверка связи. Бот подключен."
+        return 0 if bot and bot.send_message(text) else 1
+
     logging.info("Запуск анализа Suricata")
     for name in ("log_path", "output_dir", "top_limit", "min_alerts"):
         value = getattr(args, name)
@@ -195,6 +208,12 @@ def main() -> int:
                       settings["output_dir"])
         return 1
     logging.info("Отчет и графики сохранены в %s", settings["output_dir"])
+    options = settings["telegram"]
+    enabled = options["enabled"] and not args.no_api and not args.no_telegram
+    if args.telegram or enabled:
+        bot = create_bot(settings["request_timeout"])
+        if bot:
+            send_notifications(bot, results, options)
     return 0
 
 
