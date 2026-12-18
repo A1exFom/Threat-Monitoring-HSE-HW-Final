@@ -11,9 +11,8 @@ ROOT = Path(__file__).resolve().parent
 EXAMPLE = ROOT / "config.example.json"
 
 
-def read_key() -> str:
+def read_secret(name: str) -> str:
     """Прочитать ключ из окружения или локального файла .env."""
-    name = "VIRUSTOTAL_API_KEY"
     try:
         key = os.getenv(name) or dotenv_values(
             ROOT / ".env", encoding="utf-8-sig", interpolate=False
@@ -23,13 +22,25 @@ def read_key() -> str:
         return ""
     key = (key or "").strip()
     if not key.isascii() or not key.isprintable():
-        logging.warning("Некорректные символы в ключе VirusTotal.")
+        logging.warning("Некорректные символы в локальных настройках.")
         return ""
     return key
 
 
+def read_key() -> str:
+    """Прочитать ключ VirusTotal."""
+    return read_secret("VIRUSTOTAL_API_KEY")
+
+
 def validate(settings: dict) -> None:
     """Проверить пути, числовые параметры и границы шкалы."""
+    telegram = settings["telegram"]
+    for field in ("enabled", "send_summary", "send_chart"):
+        if type(telegram[field]) is not bool:
+            raise ValueError(field)
+    levels = ("Низкий", "Средний", "Высокий", "Критический")
+    if telegram["min_risk_level"] not in levels:
+        raise ValueError("min_risk_level")
     for name in ("log_path", "output_dir", "log_file"):
         value = settings[name]
         if not isinstance(value, str) or not value.strip() or "\0" in value:
@@ -77,6 +88,10 @@ def load_config(path: Path) -> dict:
     try:
         custom = json.loads(path.read_text(encoding="utf-8-sig"))
         settings = {**defaults, **custom}
+        if "telegram" in custom:
+            settings["telegram"] = {
+                **defaults["telegram"], **custom["telegram"]
+            }
         validate(settings)
         return settings
     except (OSError, ValueError, TypeError, KeyError):
