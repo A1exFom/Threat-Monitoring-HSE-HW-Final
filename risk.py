@@ -2,66 +2,48 @@
 
 from typing import Iterable, Optional
 
-CATEGORY_POINTS = {
-    "attempted administrator privilege gain": 35,
-    "a network trojan was detected": 35,
-    "attempted information leak": 25,
-    "detection of a network scan": 20,
-    "potentially bad traffic": 15,
-    "access to a potentially vulnerable web application": 15,
-    "potential corporate privacy violation": 5,
-    "generic protocol command decode": 5,
-}
 ACTIONS = {
-    "Низкий": "Запись в отчёт",
+    "Низкий": "Запись в отчет",
     "Средний": "Предупреждение в консоли",
     "Высокий": "Срочное предупреждение и имитация уведомления администратора",
     "Критический": "Имитация блокировки IP и уведомления администратора",
 }
 
 
-def frequency_score(count: int) -> int:
-    """Начислить баллы за число входящих событий одного адреса."""
-    for threshold, points in ((1000, 40), (100, 30), (10, 20), (2, 10)):
-        if count >= threshold:
+def score_by_threshold(value: int, table: list) -> int:
+    """Выбрать баллы по последнему достигнутому порогу."""
+    for threshold, points in reversed(table):
+        if value >= threshold:
             return points
-    return 5 if count else 0
+    return 0
 
 
-def reputation_score(malicious: Optional[int]) -> Optional[int]:
-    """Отличить отсутствие ответа от нулевого числа отметок."""
-    if malicious is None:
-        return None
-    if malicious >= 5:
-        return 25
-    if malicious >= 2:
-        return 20
-    return 15 if malicious else 0
-
-
-def risk_level(score: int) -> str:
+def risk_level(score: int, limits: dict) -> str:
     """Определить уровень риска по сумме баллов."""
-    if score >= 75:
+    if score >= limits["critical"]:
         return "Критический"
-    if score >= 50:
+    if score >= limits["high"]:
         return "Высокий"
-    if score >= 25:
+    if score >= limits["medium"]:
         return "Средний"
     return "Низкий"
 
 
 def assess_risk(count: int, categories: Iterable[str],
-                malicious: Optional[int]) -> dict:
+                malicious: Optional[int], settings: dict) -> dict:
     """Учесть самую опасную категорию и все доступные факторы риска."""
+    weights = settings["categories"]
     points, category = max(
-        ((CATEGORY_POINTS.get(name.casefold(), 0), name)
+        ((weights.get(name.casefold(), 0), name)
          for name in categories),
         default=(0, "Нет категории"),
     )
-    frequency = frequency_score(count)
-    reputation = reputation_score(malicious)
+    frequency = score_by_threshold(count, settings["frequency"])
+    reputation = None
+    if malicious is not None:
+        reputation = score_by_threshold(malicious, settings["reputation"])
     score = frequency + points + (reputation or 0)
-    level = risk_level(score)
+    level = risk_level(score, settings["risk_thresholds"])
     return {
         "frequency_score": frequency,
         "category": category,

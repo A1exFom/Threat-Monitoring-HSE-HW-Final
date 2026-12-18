@@ -2,3 +2,7 @@
 __pycache__/
 config.json
 *.log
+.env
+.env.*
+!.env.example
+.pytest_cache/

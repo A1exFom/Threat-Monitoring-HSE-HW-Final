@@ -1,29 +1,26 @@
 """Сопоставление предупреждений Suricata с репутацией IP в VirusTotal."""
 
-import json
 import time
 from collections import deque
-from pathlib import Path
 from typing import Optional
 
 import requests
 
+from config import ROOT, load_config, read_key
 from reporting import save_report
 from risk import assess_risk, respond
 from suricata import summarize_alerts
-
-ROOT = Path(__file__).resolve().parent
-MIN_ALERTS = 2
-TOP_LIMIT = 10
 
 
 class VirusTotalSession(requests.Session):
     """Сессия с лимитом в четыре запроса за скользящую минуту."""
 
-    def __init__(self):
-        """Создать очередь времён последних запросов."""
+    def __init__(self, settings: dict):
+        """Создать очередь времен последних запросов."""
         super().__init__()
-        self.sent = deque(maxlen=4)
+        self.sent = deque(maxlen=settings["requests_per_minute"])
+        self.timeout = settings["request_timeout"]
+        self.retries = settings["max_retries"]
 
     def get(self, url, **kwargs):
         """Соблюдать лимит API, включая повторные попытки."""
@@ -37,21 +34,11 @@ class VirusTotalSession(requests.Session):
         return super().get(url, **kwargs)
 
 
-def read_key() -> str:
-    """Вернуть ключ или пустую строку для работы без API."""
-    try:
-        config = (ROOT / "config.json").read_text(encoding="utf-8-sig")
-        key = json.loads(config)["virustotal_api_key"]
-        return key.strip() if isinstance(key, str) else ""
-    except (OSError, ValueError, TypeError, KeyError):
-        return ""
-
-
-def request_stats(session: requests.Session, address: str) -> int:
+def request_stats(session: VirusTotalSession, address: str) -> int:
     """Запросить число отметок malicious для одного IP в VirusTotal."""
     response = session.get(
         f"https://www.virustotal.com/api/v3/ip_addresses/{address}",
-        timeout=10,
+        timeout=session.timeout,
         allow_redirects=False,
     )
     response.raise_for_status()
@@ -59,14 +46,14 @@ def request_stats(session: requests.Session, address: str) -> int:
     return int(attributes["last_analysis_stats"]["malicious"])
 
 
-def check_ip(session: requests.Session, address: str) -> Optional[int]:
+def check_ip(session: VirusTotalSession, address: str) -> Optional[int]:
     """Повторить запрос при сетевом сбое и вернуть None при неудаче."""
-    for attempt in range(4):
+    for attempt in range(session.retries + 1):
         try:
             return request_stats(session, address)
         except (requests.ConnectionError, requests.Timeout) as error:
             print(f"VirusTotal: {type(error).__name__} для {address}.")
-            if attempt < 3:
+            if attempt < session.retries:
                 print("Повтор запроса.")
         except requests.HTTPError as error:
             status = error.response.status_code
@@ -78,21 +65,23 @@ def check_ip(session: requests.Session, address: str) -> Optional[int]:
     return None
 
 
-def analyze(counts, categories, session: Optional[requests.Session]) -> list:
+def analyze(counts, categories, session, settings: dict) -> list:
     """Сопоставить источники по IP и вывести причины каждого предупреждения."""
     results = []
     for rank, (address, count) in enumerate(counts.items(), start=1):
-        selected = rank <= TOP_LIMIT
+        selected = rank <= settings["top_limit"]
         malicious = None
         if session and selected:
             print(f"VirusTotal: {rank}. {address}", flush=True)
             malicious = check_ip(session, address)
         reasons = []
-        if count >= MIN_ALERTS:
+        if count >= settings["min_alerts"]:
             reasons.append(f"повторные события Suricata ({count})")
         if malicious is not None and malicious > 0:
             reasons.append(f"отметки malicious в VirusTotal ({malicious})")
-        risk = assess_risk(count, categories[address], malicious)
+        risk = assess_risk(
+            count, categories[address], malicious, settings
+        )
         respond(address, risk)
 
         results.append({
@@ -108,22 +97,24 @@ def analyze(counts, categories, session: Optional[requests.Session]) -> list:
 
 def main() -> None:
     """Запустить анализ учебного журнала и показать полноту проверки."""
+    settings = load_config(ROOT / "config.json")
     key = read_key()
     if not key:
-        print("Нет ключа VirusTotal в config.json. Анализ только по логам.")
+        print("Нет ключа VirusTotal в .env. Анализ только по логам.")
     try:
-        counts, categories = summarize_alerts(ROOT / "data" / "eve.json")
+        counts, categories = summarize_alerts(ROOT / settings["log_path"])
     except OSError:
-        print("Не удалось прочитать data/eve.json.")
+        print("Не удалось прочитать журнал.")
         return
 
-    with VirusTotalSession() as session:
+    with VirusTotalSession(settings) as session:
         session.headers["x-apikey"] = key
-        results = analyze(counts, categories, session if key else None)
+        api = session if key else None
+        results = analyze(counts, categories, api, settings)
     checked = sum(row["malicious"] is not None for row in results)
-    total = min(TOP_LIMIT, len(results))
+    total = min(settings["top_limit"], len(results))
     print(f"Проверено через VirusTotal: {checked} из {total} IP.")
-    save_report(results, ROOT / "output")
+    save_report(results, ROOT / settings["output_dir"])
 
 
 if __name__ == "__main__":

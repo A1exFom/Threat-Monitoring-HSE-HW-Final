@@ -1,1 +1,61 @@
-{"virustotal_api_key": ""}
+{
+  "log_path": "data/eve.json",
+  "output_dir": "output",
+  "log_file": "logs/monitor.log",
+  "min_alerts": 2,
+  "top_limit": 10,
+  "request_timeout": 10,
+  "max_retries": 3,
+  "requests_per_minute": 4,
+  "risk_thresholds": {
+    "medium": 25,
+    "high": 50,
+    "critical": 75
+  },
+  "frequency": [
+    [
+      1,
+      5
+    ],
+    [
+      2,
+      10
+    ],
+    [
+      10,
+      20
+    ],
+    [
+      100,
+      30
+    ],
+    [
+      1000,
+      40
+    ]
+  ],
+  "reputation": [
+    [
+      1,
+      15
+    ],
+    [
+      2,
+      20
+    ],
+    [
+      5,
+      25
+    ]
+  ],
+  "categories": {
+    "attempted administrator privilege gain": 35,
+    "a network trojan was detected": 35,
+    "attempted information leak": 25,
+    "detection of a network scan": 20,
+    "potentially bad traffic": 15,
+    "access to a potentially vulnerable web application": 15,
+    "potential corporate privacy violation": 5,
+    "generic protocol command decode": 5
+  }
+}

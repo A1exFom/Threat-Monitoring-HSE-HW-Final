@@ -9,7 +9,7 @@ from risk import ACTIONS
 
 
 def save_report(results: list, directory: Path) -> None:
-    """Сохранить отчёт и два графика по результатам анализа."""
+    """Сохранить отчет и два графика по результатам анализа."""
     directory.mkdir(exist_ok=True)
     report = {
         "synthetic_log": False,
