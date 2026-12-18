@@ -1,6 +1,7 @@
 """Чтение входящих предупреждений из учебного журнала Suricata."""
 
 import json
+import logging
 from collections import defaultdict
 from ipaddress import ip_address
 from pathlib import Path
@@ -12,7 +13,7 @@ def summarize_alerts(path: Path) -> tuple:
     """Вернуть частоты и наборы категорий по внешним адресам."""
     addresses = []
     categories = defaultdict(set)
-    with path.open(encoding="utf-8-sig") as log:
+    with path.open("rb") as log:
         for number, line in enumerate(log, start=1):
             try:
                 event = json.loads(line)
@@ -21,7 +22,7 @@ def summarize_alerts(path: Path) -> tuple:
                 source = ip_address(event["src_ip"])
                 destination = ip_address(event["dest_ip"])
             except (ValueError, KeyError, TypeError):
-                print(f"Пропущена некорректная запись в строке {number}.")
+                logging.warning("Пропущена строка %s", number)
                 continue
 
             if (source.is_global and not source.is_multicast

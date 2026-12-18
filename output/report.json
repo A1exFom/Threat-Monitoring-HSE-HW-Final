@@ -6,7 +6,7 @@
   "results": [
     {
       "ip": "146.52.78.242",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 2230,
       "malicious": 0,
       "reasons": [
@@ -23,7 +23,7 @@
     },
     {
       "ip": "60.250.33.201",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 160,
       "malicious": 0,
       "reasons": [
@@ -40,7 +40,7 @@
     },
     {
       "ip": "66.135.38.206",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 134,
       "malicious": 0,
       "reasons": [
@@ -57,7 +57,7 @@
     },
     {
       "ip": "108.160.165.8",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 7,
       "malicious": 0,
       "reasons": [
@@ -70,11 +70,11 @@
       "preliminary": false,
       "risk_score": 15,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "91.217.90.49",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 4,
       "malicious": 0,
       "reasons": [
@@ -91,7 +91,7 @@
     },
     {
       "ip": "108.160.166.10",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 4,
       "malicious": 0,
       "reasons": [
@@ -104,11 +104,11 @@
       "preliminary": false,
       "risk_score": 15,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "108.160.166.138",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 4,
       "malicious": 0,
       "reasons": [
@@ -121,11 +121,11 @@
       "preliminary": false,
       "risk_score": 15,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "108.160.165.138",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 4,
       "malicious": 0,
       "reasons": [
@@ -138,11 +138,11 @@
       "preliminary": false,
       "risk_score": 15,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "108.160.165.84",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 2,
       "malicious": 0,
       "reasons": [
@@ -155,11 +155,11 @@
       "preliminary": false,
       "risk_score": 15,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "108.160.165.9",
-      "in_top_10": true,
+      "selected_for_api": true,
       "alerts": 2,
       "malicious": 1,
       "reasons": [
@@ -177,7 +177,7 @@
     },
     {
       "ip": "50.250.249.53",
-      "in_top_10": false,
+      "selected_for_api": false,
       "alerts": 2,
       "malicious": null,
       "reasons": [
@@ -190,11 +190,11 @@
       "preliminary": true,
       "risk_score": 15,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "217.172.189.244",
-      "in_top_10": false,
+      "selected_for_api": false,
       "alerts": 2,
       "malicious": null,
       "reasons": [
@@ -211,7 +211,7 @@
     },
     {
       "ip": "108.160.162.115",
-      "in_top_10": false,
+      "selected_for_api": false,
       "alerts": 2,
       "malicious": null,
       "reasons": [
@@ -224,11 +224,11 @@
       "preliminary": true,
       "risk_score": 15,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "61.240.144.64",
-      "in_top_10": false,
+      "selected_for_api": false,
       "alerts": 1,
       "malicious": null,
       "reasons": [],
@@ -243,7 +243,7 @@
     },
     {
       "ip": "85.195.90.199",
-      "in_top_10": false,
+      "selected_for_api": false,
       "alerts": 1,
       "malicious": null,
       "reasons": [],
@@ -254,11 +254,11 @@
       "preliminary": true,
       "risk_score": 10,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "108.160.166.137",
-      "in_top_10": false,
+      "selected_for_api": false,
       "alerts": 1,
       "malicious": null,
       "reasons": [],
@@ -269,11 +269,11 @@
       "preliminary": true,
       "risk_score": 10,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     },
     {
       "ip": "108.160.165.212",
-      "in_top_10": false,
+      "selected_for_api": false,
       "alerts": 1,
       "malicious": null,
       "reasons": [],
@@ -284,7 +284,7 @@
       "preliminary": true,
       "risk_score": 10,
       "risk_level": "Низкий",
-      "action": "Запись в отчёт"
+      "action": "Запись в отчет"
     }
   ]
 }
