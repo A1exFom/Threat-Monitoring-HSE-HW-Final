@@ -5,9 +5,11 @@ from pathlib import Path
 
 from matplotlib.figure import Figure
 
+from risk import ACTIONS
+
 
 def save_report(results: list, directory: Path) -> None:
-    """Сохранить все проверки в JSON и график для первой десятки."""
+    """Сохранить отчёт и два графика по результатам анализа."""
     directory.mkdir(exist_ok=True)
     report = {
         "synthetic_log": False,
@@ -21,6 +23,12 @@ def save_report(results: list, directory: Path) -> None:
         encoding="utf-8",
     )
 
+    save_risk_chart(results, directory)
+    save_top_chart(results, directory)
+
+
+def save_top_chart(results: list, directory: Path) -> None:
+    """Показать частоту предупреждений для первой десятки адресов."""
     top = [row for row in results if row["in_top_10"]]
     figure = Figure(figsize=(9, 5), tight_layout=True)
     axes = figure.subplots()
@@ -50,3 +58,27 @@ def save_report(results: list, directory: Path) -> None:
         axes.set_axis_off()
         axes.text(0.5, 0.5, "Предупреждений нет", ha="center")
     figure.savefig(directory / "top_ips.png", dpi=150)
+
+
+def save_risk_chart(results: list, directory: Path) -> None:
+    """Показать число уникальных IP каждого уровня, включая предварительные."""
+    levels = list(ACTIONS)
+    counts = [sum(r["risk_level"] == level for r in results)
+              for level in levels]
+    preliminary = sum(r["preliminary"] for r in results)
+    figure = Figure(figsize=(8, 4), tight_layout=True)
+    axes = figure.subplots()
+    axes.set_title("Распределение IP по уровням риска", pad=14)
+    axes.set_xlabel(
+        f"Всего адресов: {len(results)} · "
+        f"С предварительной оценкой: {preliminary}", labelpad=12
+    )
+    axes.set_ylabel("Число IP")
+    axes.yaxis.get_major_locator().set_params(integer=True)
+    axes.set_ylim(0, max(counts) + 1)
+    bars = axes.bar(levels, counts, width=0.62,
+                    color=["#167666", "#e5b638", "#de7127", "#bd3945"])
+    for bar, count in zip(bars, counts):
+        axes.text(bar.get_x() + bar.get_width() / 2, count + 0.1,
+                  str(count), ha="center", va="bottom")
+    figure.savefig(directory / "risk_levels.png", dpi=150)
