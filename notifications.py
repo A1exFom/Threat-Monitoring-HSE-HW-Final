@@ -1,6 +1,7 @@
 """Уведомления о результатах анализа через Telegram Bot API."""
 
 import logging
+from pathlib import Path
 import re
 from typing import Optional
 
@@ -52,6 +53,15 @@ class TelegramBot:
         logging.warning("Нет подтверждения Telegram")
         return False
 
+    def send_photo(self, path: Path, caption: str) -> bool:
+        """Отправить график с подписью из локального PNG."""
+        try:
+            photo = ("risk_levels.png", path.read_bytes(), "image/png")
+        except OSError:
+            logging.warning("Не удалось прочитать график")
+            return False
+        return self.send("sendPhoto", {"caption": caption}, {"photo": photo})
+
     def send_message(self, text: str) -> bool:
         """Отправить текст без разметки и предпросмотра ссылок."""
         return self.send("sendMessage", {
@@ -101,9 +111,37 @@ def format_alerts(results: list, minimum: str) -> list:
     return packets
 
 
-def send_notifications(bot, results, options):
-    """Отправить объединенные предупреждения о выбранных угрозах."""
+def format_summary(results: list, records: int) -> str:
+    """Составить сводку из тех же данных, что и локальный отчет."""
+    total = sum(row["alerts"] for row in results)
+    checked = sum(row["malicious"] is not None for row in results)
+    selected = sum(row["selected_for_api"] for row in results)
+    lines = [
+        "📊 Threat Monitoring · Анализ завершен",
+        f"Записей в журнале: {records}",
+        f"Входящих предупреждений: {total}",
+        f"Внешних IP: {len(results)}",
+        f"Проверено в VirusTotal: {checked}/{selected}",
+        f"Предварительных оценок: {len(results) - checked}",
+        "",
+    ]
+    for level in LEVELS:
+        count = sum(row["risk_level"] == level for row in results)
+        lines.append(f"{ICONS[level]} {level}: {count}")
+    critical = sum(row["risk_level"] == "Критический" for row in results)
+    lines.append(f"\nИмитаций блокировки: {critical}")
+    lines.append("Отчет сохранен локально.")
+    return "\n".join(lines)
+
+
+def send_notifications(bot, results, options, directory, records):
+    """Отправить предупреждения и сводку после сохранения результатов."""
     for text in format_alerts(results, options["min_risk_level"]):
         if not bot.send_message(text):
             return False
+    if options["send_summary"]:
+        summary = format_summary(results, records)
+        if options["send_chart"]:
+            return bot.send_photo(directory / "risk_levels.png", summary)
+        return bot.send_message(summary)
     return True

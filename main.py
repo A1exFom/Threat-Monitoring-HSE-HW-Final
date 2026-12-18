@@ -213,7 +213,10 @@ def main() -> int:
     if args.telegram or enabled:
         bot = create_bot(settings["request_timeout"])
         if bot:
-            send_notifications(bot, results, options)
+            send_notifications(
+                bot, results, options, ROOT / settings["output_dir"],
+                counts.attrs["records"],
+            )
     return 0
 
 
