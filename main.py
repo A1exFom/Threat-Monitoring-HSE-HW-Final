@@ -155,6 +155,18 @@ def configure_logging(path: Path) -> None:
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
+def report_directory(settings, override, checked, total) -> Path:
+    """Сохранить полный отчет при автономной или неполной проверке."""
+    base = ROOT / settings["output_dir"]
+    if override is not None:
+        target = ROOT / override
+        if target.resolve() != base.resolve():
+            return target
+    if checked < total:
+        return base / ("offline" if checked == 0 else "partial")
+    return base
+
+
 def main() -> int:
     """Запустить анализ учебного журнала и показать полноту проверки."""
     args = parse_args()
@@ -175,7 +187,7 @@ def main() -> int:
             return 0 if bot.send_message(text) else 1
 
     logging.info("Запуск анализа Suricata")
-    for name in ("log_path", "output_dir", "top_limit", "min_alerts"):
+    for name in ("log_path", "top_limit", "min_alerts"):
         value = getattr(args, name)
         if value is not None:
             settings[name] = value
@@ -206,13 +218,13 @@ def main() -> int:
     checked = sum(row["malicious"] is not None for row in results)
     total = min(settings["top_limit"], len(results))
     logging.info("Проверено через VirusTotal: %s из %s IP.", checked, total)
+    directory = report_directory(settings, args.output_dir, checked, total)
     try:
-        save_report(results, ROOT / settings["output_dir"], args.format)
+        save_report(results, directory, args.format)
     except OSError:
-        logging.error("Невозможно записать результаты в %s",
-                      settings["output_dir"])
+        logging.error("Невозможно записать результаты в %s", directory)
         return 1
-    logging.info("Отчет и графики сохранены в %s", settings["output_dir"])
+    logging.info("Отчет и графики сохранены в %s", directory)
     options = settings["telegram"]
     enabled = options["enabled"] and not args.no_api and not args.no_telegram
     if args.telegram or enabled:
@@ -220,7 +232,7 @@ def main() -> int:
         if bot:
             with bot.session:
                 sent = send_notifications(
-                    bot, results, options, ROOT / settings["output_dir"],
+                    bot, results, options, directory,
                     counts.attrs["records"],
                 )
             if not sent:
