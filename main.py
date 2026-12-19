@@ -164,6 +164,8 @@ def main() -> int:
         logging.error("Проверьте config.example.json.")
         return 1
     configure_logging(ROOT / settings["log_file"])
+    if args.config == ROOT / "config.json" and not args.config.exists():
+        logging.info("Используются настройки по умолчанию")
     if args.test_telegram:
         bot = create_bot(settings["request_timeout"])
         text = "✅ Threat Monitoring · Проверка связи. Бот подключен."
@@ -186,7 +188,7 @@ def main() -> int:
     if args.no_api:
         logging.info("Режим без запросов к API")
     elif not key:
-        logging.warning("Нет ключа. Анализ только по логам.")
+        logging.info("Ключ VirusTotal не задан. Анализ только по логам.")
     try:
         counts, categories = summarize_alerts(ROOT / settings["log_path"])
     except OSError:
