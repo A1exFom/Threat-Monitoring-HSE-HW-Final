@@ -57,5 +57,11 @@
     "access to a potentially vulnerable web application": 15,
     "potential corporate privacy violation": 5,
     "generic protocol command decode": 5
+  },
+  "telegram": {
+    "enabled": false,
+    "min_risk_level": "Высокий",
+    "send_summary": true,
+    "send_chart": true
   }
 }

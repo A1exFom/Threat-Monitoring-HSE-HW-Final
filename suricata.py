@@ -11,12 +11,16 @@ import pandas as pd
 
 def summarize_alerts(path: Path) -> tuple:
     """Вернуть частоты и наборы категорий по внешним адресам."""
+    records = 0
     addresses = []
     categories = defaultdict(set)
     with path.open("rb") as log:
         for number, line in enumerate(log, start=1):
             try:
                 event = json.loads(line)
+                if not isinstance(event, dict):
+                    raise ValueError
+                records += 1
                 if event["event_type"] != "alert":
                     continue
                 source = ip_address(event["src_ip"])
@@ -36,4 +40,5 @@ def summarize_alerts(path: Path) -> tuple:
                         categories[address].add(category.strip())
 
     counts = pd.Series(addresses, dtype="string").value_counts(sort=False)
+    counts.attrs["records"] = records
     return counts.sort_values(ascending=False, kind="stable"), categories
