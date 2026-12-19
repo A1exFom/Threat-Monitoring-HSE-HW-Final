@@ -174,7 +174,7 @@ python -m pytest -v
 
 1. Создайте бота командой `/newbot` у [BotFather](https://t.me/BotFather).
 2. В личном чате с новым ботом отправьте `/start`.
-3. Укажите в локальном `.env` значения `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`. Для нового бота без вебхука ID можно получить через [getUpdates](https://core.telegram.org/bots/api#getupdates) из поля `message.chat.id` своего сообщения. Не передавайте токен сторонним сервисам.
+3. Укажите в локальном `.env` значения `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`.
 4. Проверьте подключение командой ниже. В этом режиме программа отправит только тестовое сообщение, без запуска анализа.
 
 ```powershell
