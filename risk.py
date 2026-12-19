@@ -63,12 +63,12 @@ def respond(address: str, risk: dict) -> None:
     severity = {
         "Низкий": logging.DEBUG,
         "Средний": logging.WARNING,
-        "Высокий": logging.ERROR,
-        "Критический": logging.CRITICAL,
+        "Высокий": logging.WARNING,
+        "Критический": logging.WARNING,
     }
     note = ", предварительно" if risk["preliminary"] else ""
     logging.log(
-        severity[level], "[%s] %s — %s/100%s · %s · %s",
+        severity[level], "[%s РИСК] %s — %s/100%s · %s · %s",
         level.upper(), address, risk["risk_score"], note,
         risk["category"], risk["action"],
     )

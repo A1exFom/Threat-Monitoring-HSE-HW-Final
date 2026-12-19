@@ -1,8 +1,10 @@
 """Проверки учебной шкалы риска."""
 
+import logging
+
 import pytest
 
-from risk import assess_risk, risk_level, score_by_threshold
+from risk import assess_risk, respond, risk_level, score_by_threshold
 
 
 @pytest.mark.parametrize("score, expected", [
@@ -40,3 +42,13 @@ def test_missing_reputation(settings):
     checked = assess_risk(2, [], 0, settings)
     assert unknown["preliminary"] and unknown["reputation_score"] is None
     assert not checked["preliminary"] and checked["reputation_score"] == 0
+
+
+@pytest.mark.parametrize("level", ["Средний", "Высокий", "Критический"])
+def test_alert_is_warning(level, caplog):
+    """Отличать предупреждение об угрозе от ошибки приложения."""
+    risk = dict(risk_level=level, risk_score=75, preliminary=False,
+                category="Example", action="Проверка")
+    respond("192.0.2.1", risk)
+    assert caplog.records[-1].levelno == logging.WARNING
+    assert level.upper() in caplog.text
