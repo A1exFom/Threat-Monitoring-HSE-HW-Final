@@ -1,8 +1,10 @@
 """Уведомления о результатах анализа через Telegram Bot API."""
 
 import logging
-from pathlib import Path
 import re
+import time
+import traceback
+from pathlib import Path
 from typing import Optional
 
 import requests
@@ -14,6 +16,16 @@ LEVELS = tuple(ACTIONS)
 ICONS = dict(zip(LEVELS, ("🟢", "🟡", "🟠", "🔴")))
 
 
+def failed_handshake(error: Exception) -> bool:
+    """Определить сбой до отправки HTTP без вывода URL с токеном."""
+    while error is not None:
+        frames = traceback.extract_tb(error.__traceback__)
+        if any(frame.name == "do_handshake" for frame in frames):
+            return True
+        error = error.__context__
+    return False
+
+
 class TelegramBot:
     """Отправлять уведомления в один настроенный чат."""
 
@@ -22,24 +34,39 @@ class TelegramBot:
         self.token = token
         self.chat_id = chat_id
         self.timeout = timeout
+        self.session = requests.Session()
 
     def send(self, method: str, data: dict, files=None) -> bool:
         """Проверить подтверждение Telegram для выбранного чата."""
         url = f"https://api.telegram.org/bot{self.token}/{method}"
         try:
-            for attempt in range(4):
+            for attempt in range(5):
                 try:
-                    response = requests.post(
+                    response = self.session.post(
                         url, data={"chat_id": self.chat_id, **data},
                         files=files, timeout=self.timeout,
                         allow_redirects=False,
                     )
                     break
-                except requests.exceptions.SSLError as error:
-                    if attempt == 3 or "handshake" not in str(error).lower():
+                except (requests.ConnectTimeout,
+                        requests.exceptions.SSLError) as error:
+                    handshake = failed_handshake(error)
+                    if attempt == 4 or not (
+                        handshake or isinstance(error, requests.ConnectTimeout)
+                    ):
                         raise
+                    time.sleep(1)
             if response.status_code != 200:
-                logging.warning("Telegram: HTTP %s", response.status_code)
+                errors = {
+                    400: "проверьте Chat ID и параметры сообщения",
+                    401: "проверьте токен",
+                    403: "боту запрещено писать в чат",
+                    429: "превышен лимит запросов",
+                }
+                logging.warning(
+                    "Telegram: HTTP %s, %s", response.status_code,
+                    errors.get(response.status_code, "запрос отклонен"),
+                )
                 return False
             body = response.json()
             message = body["result"]
@@ -47,8 +74,9 @@ class TelegramBot:
                     and str(message["chat"]["id"]) == self.chat_id):
                 logging.info("Telegram подтвердил %s", method)
                 return True
-        except (requests.RequestException, ValueError, TypeError, KeyError):
-            logging.warning("Ошибка соединения или ответа Telegram")
+        except (requests.RequestException, ValueError, TypeError,
+                KeyError) as error:
+            logging.warning("Сбой Telegram: %s", type(error).__name__)
             return False
         logging.warning("Нет подтверждения Telegram")
         return False
@@ -136,12 +164,20 @@ def format_summary(results: list, records: int) -> str:
 
 def send_notifications(bot, results, options, directory, records):
     """Отправить предупреждения и сводку после сохранения результатов."""
-    for text in format_alerts(results, options["min_risk_level"]):
+    packets = format_alerts(results, options["min_risk_level"])
+    for index, text in enumerate(packets):
+        if index:
+            time.sleep(1)
         if not bot.send_message(text):
             return False
     if options["send_summary"]:
+        if packets:
+            time.sleep(1)
         summary = format_summary(results, records)
         if options["send_chart"]:
-            return bot.send_photo(directory / "risk_levels.png", summary)
+            path = directory / "risk_levels.png"
+            if path.is_file():
+                return bot.send_photo(path, summary)
+            logging.warning("Нет графика. Отправляется текстовая сводка")
         return bot.send_message(summary)
     return True

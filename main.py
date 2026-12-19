@@ -167,7 +167,10 @@ def main() -> int:
     if args.test_telegram:
         bot = create_bot(settings["request_timeout"])
         text = "✅ Threat Monitoring · Проверка связи. Бот подключен."
-        return 0 if bot and bot.send_message(text) else 1
+        if not bot:
+            return 1
+        with bot.session:
+            return 0 if bot.send_message(text) else 1
 
     logging.info("Запуск анализа Suricata")
     for name in ("log_path", "output_dir", "top_limit", "min_alerts"):
@@ -213,10 +216,13 @@ def main() -> int:
     if args.telegram or enabled:
         bot = create_bot(settings["request_timeout"])
         if bot:
-            send_notifications(
-                bot, results, options, ROOT / settings["output_dir"],
-                counts.attrs["records"],
-            )
+            with bot.session:
+                sent = send_notifications(
+                    bot, results, options, ROOT / settings["output_dir"],
+                    counts.attrs["records"],
+                )
+            if not sent:
+                logging.warning("Не все уведомления подтверждены")
     return 0
 
 
