@@ -128,8 +128,8 @@ def format_alerts(results: list, minimum: str) -> list:
             f"VirusTotal (malicious): {reputation}\n"
             f"Категория: {row['category'][:250]}"
         )
-        if level == "Критический":
-            block += "\nДействие: имитация блокировки IP"
+        if level in ("Высокий", "Критический"):
+            block += f"\n{ACTIONS[level]}"
         if len(text) + len(block) > 2000:
             packets.append(text)
             text = header
@@ -157,7 +157,7 @@ def format_summary(results: list, records: int) -> str:
         count = sum(row["risk_level"] == level for row in results)
         lines.append(f"{ICONS[level]} {level}: {count}")
     critical = sum(row["risk_level"] == "Критический" for row in results)
-    lines.append(f"\nИмитаций блокировки: {critical}")
+    lines.append(f"\nIP, рекомендованных к блокировке после проверки: {critical}")
     lines.append("Отчет сохранен локально.")
     return "\n".join(lines)
 

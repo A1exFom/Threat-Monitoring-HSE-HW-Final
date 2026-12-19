@@ -145,3 +145,11 @@ def test_cli_failure(tmp_path, settings, monkeypatch):
         assert send.call_args.args[-1] == 2641
     assert (tmp_path / "report.json").is_file()
     assert (tmp_path / "risk_levels.png").is_file()
+
+
+def test_recommendations(rows):
+    """Рекомендовать блокировку только для критического риска."""
+    text, = n.format_alerts(rows, "Высокий")
+    assert text.count("заблокировать IP") == 1
+    assert "срочно проверить события" in text
+    assert "к блокировке после проверки: 1" in n.format_summary(rows, 10)
