@@ -85,6 +85,8 @@ def load_config(path: Path) -> dict:
     """Дополнить локальные настройки значениями из примера."""
     defaults = json.loads(EXAMPLE.read_text(encoding="utf-8-sig"))
     validate(defaults)
+    if path == ROOT / "config.json" and not path.exists():
+        return defaults
     try:
         custom = json.loads(path.read_text(encoding="utf-8-sig"))
         settings = {**defaults, **custom}

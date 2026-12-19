@@ -19,3 +19,12 @@ def test_bad_limit():
     with pytest.raises(SystemExit) as exc:
         parse_args(["--top", "0"])
     assert exc.value.code == 2
+
+
+def test_missing_local_settings(tmp_path, settings, monkeypatch, caplog):
+    """Отсутствие локального файла при первом запуске ожидаемо."""
+    monkeypatch.setattr("config.ROOT", tmp_path)
+    assert load_config(tmp_path / "config.json") == settings
+    assert not caplog.records
+    load_config(tmp_path / "custom.json")
+    assert "Ошибка чтения" in caplog.text
